@@ -1,0 +1,55 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique // 'Manager' or 'Team Member'
+  users User[]
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password_hash String
+  role_id       Int
+  role          Role           @relation(fields: [role_id], references: [id])
+  created_at    DateTime       @default(now())
+  reports       WeeklyReport[]
+}
+
+model Project {
+  id          Int            @id @default(autoincrement())
+  name        String         @unique
+  description String?        @db.Text
+  reports     WeeklyReport[]
+}
+
+model WeeklyReport {
+  id              Int          @id @default(autoincrement())
+  user_id         Int
+  user            User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  project_id      Int
+  project         Project      @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  week_start_date DateTime
+  week_end_date   DateTime
+  hours_worked    Int?
+  notes           String?      @db.Text
+  status          String       // 'Submitted', 'Pending', 'Late'
+  created_at      DateTime     @default(now())
+  tasks           ReportTask[]
+}
+
+model ReportTask {
+  id               Int          @id @default(autoincrement())
+  report_id        Int
+  report           WeeklyReport @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  task_description String       @db.Text
+  task_type        String       // 'Completed', 'Planned', 'Blocker'
+}
